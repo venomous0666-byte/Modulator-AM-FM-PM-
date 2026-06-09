@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antigravity DSO — Digital Storage Oscilloscope</title>
+    <meta name="description" content="A real-time browser-based Digital Storage Oscilloscope for visualizing AM and DSB-SC amplitude-modulated signals.">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- ── Header ── -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="brand-dot"></div>
+                <h1>Antigravity <span>DSO</span></h1>
+            </div>
+            <div class="header-status">
+                <span class="status-dot live"></span>
+                <span class="status-text">LIVE</span>
+            </div>
+            <div class="header-actions">
+                <button id="btn-export-csv" class="btn btn-secondary" title="Export CSV">⬇ CSV</button>
+                <button id="btn-export-wav" class="btn btn-secondary" title="Export WAV">⬇ WAV</button>
+                <button id="btn-export-png" class="btn btn-secondary" title="Export PNG">⬇ PNG</button>
+            </div>
+        </header>
+
+        <main class="main-content">
+
+            <!-- ── Controls Panel ── -->
+            <aside class="controls-panel" id="controls-panel">
+
+                <!-- Message Signal -->
+                <div class="control-group" id="group-message">
+                    <div class="group-header">
+                        <div class="group-title-row">
+                            <span class="channel-badge ch1">CH1</span>
+                            <h2>Message Signal</h2>
+                        </div>
+                        <div class="input-mode-toggle">
+                            <button class="mode-btn active" id="msg-mode-sliders" onclick="app.setInputMode('msg','sliders')">Sliders</button>
+                            <button class="mode-btn" id="msg-mode-equation" onclick="app.setInputMode('msg','equation')">Equation</button>
+                        </div>
+                    </div>
+
+                    <!-- Slider inputs -->
+                    <div id="msg-sliders">
+                        <div class="control-row">
+                            <label for="msg-amp">Amplitude (V)</label>
+                            <input type="range" id="msg-amp" min="0.1" max="10" step="0.1" value="1">
+                            <span class="val-display" id="val-msg-amp">1.0</span>
+                        </div>
+                        <div class="control-row">
+                            <label for="msg-freq">Frequency (Hz)</label>
+                            <input type="range" id="msg-freq" min="1" max="500" step="1" value="10">
+                            <span class="val-display" id="val-msg-freq">10</span>
+                        </div>
+                        <div class="control-row">
+                            <label for="msg-phase">Phase (°)</label>
+                            <input type="range" id="msg-phase" min="0" max="360" step="1" value="0">
+                            <span class="val-display" id="val-msg-phase">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Equation input -->
+                    <div id="msg-equation" style="display:none;">
+                        <div class="eq-hint">Format: <code>A sin ωt</code> &nbsp;or&nbsp; <code>A cos ωt</code></div>
+                        <input type="text" id="msg-eq" class="eq-input" placeholder="e.g.  5 sin 314t" value="">
+                        <div id="msg-eq-error" class="eq-error"></div>
+                    </div>
+                </div>
+
+                <!-- Carrier Signal -->
+                <div class="control-group" id="group-carrier">
+                    <div class="group-header">
+                        <div class="group-title-row">
+                            <span class="channel-badge ch2">CH2</span>
+                            <h2>Carrier Signal</h2>
+                        </div>
+                        <div class="input-mode-toggle">
+                            <button class="mode-btn active" id="car-mode-sliders" onclick="app.setInputMode('car','sliders')">Sliders</button>
+                            <button class="mode-btn" id="car-mode-equation" onclick="app.setInputMode('car','equation')">Equation</button>
+                        </div>
+                    </div>
+
+                    <!-- Slider inputs -->
+                    <div id="car-sliders">
+                        <div class="control-row">
+                            <label for="car-amp">Amplitude (V)</label>
+                            <input type="range" id="car-amp" min="0.1" max="10" step="0.1" value="2">
+                            <span class="val-display" id="val-car-amp">2.0</span>
+                        </div>
+                        <div class="control-row">
+                            <label for="car-freq">Frequency (Hz)</label>
+                            <input type="range" id="car-freq" min="10" max="5000" step="10" value="200">
+                            <span class="val-display" id="val-car-freq">200</span>
+                        </div>
+                        <div class="control-row">
+                            <label for="car-phase">Phase (°)</label>
+                            <input type="range" id="car-phase" min="0" max="360" step="1" value="0">
+                            <span class="val-display" id="val-car-phase">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Equation input -->
+                    <div id="car-equation" style="display:none;">
+                        <div class="eq-hint">Format: <code>A sin ωt</code> &nbsp;or&nbsp; <code>A cos ωt</code></div>
+                        <input type="text" id="car-eq" class="eq-input" placeholder="e.g.  2 sin 1256t" value="">
+                        <div id="car-eq-error" class="eq-error"></div>
+                    </div>
+                </div>
+
+                <!-- Modulation -->
+                <div class="control-group">
+                    <h2>⚙ Modulation</h2>
+                    <div class="control-row">
+                        <label for="mod-mode">Mode</label>
+                        <select id="mod-mode">
+                            <option value="am">Standard AM</option>
+                            <option value="dsbsc">DSB-SC</option>
+                            <option value="fm">Frequency (FM)</option>
+                            <option value="pm">Phase (PM)</option>
+                        </select>
+                    </div>
+
+                    <!-- AM / DSB-SC params -->
+                    <div id="mod-am-params">
+                        <div class="control-row">
+                            <label for="mod-index">Index (μ)</label>
+                            <input type="range" id="mod-index" min="0" max="2" step="0.01" value="1">
+                            <span class="val-display" id="val-mod-index">1.00</span>
+                        </div>
+                    </div>
+
+                    <!-- FM params -->
+                    <div id="mod-fm-params" style="display:none">
+                        <div class="control-row">
+                            <label for="mod-fdev">Δf (Hz)</label>
+                            <input type="range" id="mod-fdev" min="1" max="2000" step="1" value="50">
+                            <span class="val-display" id="val-mod-fdev">50</span>
+                        </div>
+                        <div class="mod-info" id="mod-fm-info">
+                            β = Δf / fm &nbsp;|&nbsp; BW = 2(Δf + fm)
+                        </div>
+                    </div>
+
+                    <!-- PM params -->
+                    <div id="mod-pm-params" style="display:none">
+                        <div class="control-row">
+                            <label for="mod-kp">kp (rad/V)</label>
+                            <input type="range" id="mod-kp" min="0.1" max="15" step="0.1" value="1">
+                            <span class="val-display" id="val-mod-kp">1.0</span>
+                        </div>
+                        <div class="mod-info" id="mod-pm-info">
+                            β = kp × Am &nbsp;|&nbsp; BW = 2(β + 1)fm
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scope Settings -->
+                <div class="control-group">
+                    <h2>📡 Scope</h2>
+                    <div class="control-row">
+                        <label for="scope-time">Time/Div (ms)</label>
+                        <input type="range" id="scope-time" min="0.5" max="200" step="0.5" value="5">
+                        <span class="val-display" id="val-scope-time">5</span>
+                    </div>
+                    <div class="control-row">
+                        <label for="scope-volts">Volts/Div (V)</label>
+                        <input type="range" id="scope-volts" min="0.1" max="10" step="0.1" value="1">
+                        <span class="val-display" id="val-scope-volts">1.0</span>
+                    </div>
+                </div>
+
+            </aside>
+
+            <!-- ── DSO Display ── -->
+            <section class="display-area">
+                <div class="dso-grid">
+
+                    <!-- CH1: Message -->
+                    <div class="dso-panel">
+                        <div class="dso-panel-header">
+                            <span class="dso-ch-label ch1-color">CH1 — Message</span>
+                            <div class="dso-stats" id="stats-msg">
+                                <span>AMP: <strong class="sv" id="sv-msg-amp">—</strong> V</span>
+                                <span>RMS: <strong class="sv" id="sv-msg-rms">—</strong> V</span>
+                                <span>PWR: <strong class="sv" id="sv-msg-pwr">—</strong> W</span>
+                                <span>φ: <strong class="sv" id="sv-msg-phase">—</strong>°</span>
+                                <span>f: <strong class="sv" id="sv-msg-freq">—</strong> Hz</span>
+                            </div>
+                        </div>
+                        <div class="canvas-wrap" id="wrap-msg">
+                            <canvas id="cro-msg"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- CH2: Carrier -->
+                    <div class="dso-panel">
+                        <div class="dso-panel-header">
+                            <span class="dso-ch-label ch2-color">CH2 — Carrier</span>
+                            <div class="dso-stats" id="stats-car">
+                                <span>AMP: <strong class="sv" id="sv-car-amp">—</strong> V</span>
+                                <span>RMS: <strong class="sv" id="sv-car-rms">—</strong> V</span>
+                                <span>PWR: <strong class="sv" id="sv-car-pwr">—</strong> W</span>
+                                <span>φ: <strong class="sv" id="sv-car-phase">—</strong>°</span>
+                                <span>f: <strong class="sv" id="sv-car-freq">—</strong> Hz</span>
+                            </div>
+                        </div>
+                        <div class="canvas-wrap" id="wrap-car">
+                            <canvas id="cro-car"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- CH3: Modulated Output -->
+                    <div class="dso-panel output-panel">
+                        <div class="dso-panel-header">
+                            <span class="dso-ch-label ch3-color" id="ch3-label">CH3 — AM Output</span>
+                            <div class="dso-stats" id="stats-out">
+                                <span>AMP: <strong class="sv" id="sv-out-amp">—</strong> V</span>
+                                <span>RMS: <strong class="sv" id="sv-out-rms">—</strong> V</span>
+                                <span>PWR: <strong class="sv" id="sv-out-pwr">—</strong> W</span>
+                                <span>β: <strong class="sv" id="sv-out-beta">—</strong></span>
+                            </div>
+                        </div>
+                        <div class="canvas-wrap" id="wrap-out">
+                            <canvas id="cro-out"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Frequency Spectrum -->
+                    <div class="dso-panel spectrum-panel">
+                        <div class="dso-panel-header">
+                            <span class="dso-ch-label spec-color">FFT — Frequency Spectrum</span>
+                            <div class="dso-stats">
+                                <span>fc: <strong class="sv" id="sv-spec-fc">—</strong> Hz</span>
+                                <span id="spec-stat-am">LSB: <strong class="sv" id="sv-spec-lsb">—</strong> Hz &nbsp; USB: <strong class="sv" id="sv-spec-usb">—</strong> Hz</span>
+                                <span id="spec-stat-ang">β: <strong class="sv" id="sv-spec-beta">—</strong></span>
+                                <span>BW: <strong class="sv" id="sv-spec-bw">—</strong> Hz</span>
+                            </div>
+                        </div>
+                        <div class="canvas-wrap spectrum-wrap" id="wrap-spec">
+                            <canvas id="cro-spec"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Load scripts in correct order — NO modules, plain globals -->
+    <script src="signalProcessing.js"></script>
+    <script src="oscilloscope.js"></script>
+    <script src="spectrum.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
